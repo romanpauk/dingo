@@ -159,6 +159,9 @@ class ConstructorDetectionLimitation:
     reason: str
     disposition: LimitationDisposition
     guard: str | None = None
+    # When true, the guarded rows compile a negative assertion instead of
+    # being skipped: the probe must still disagree with the expected shape.
+    expects_detection_mismatch: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -384,7 +384,7 @@ def test_constructor_detection_limitations_are_explicit() -> None:
         if row.limitation is not None
     ) == {
         LimitationDisposition.KNOWN_GAP: 1578,
-        LimitationDisposition.COMPILER_LIMITATION: 306,
+        LimitationDisposition.COMPILER_LIMITATION: 652,
     }
     shape_limited_compositions = {
         composition.name
@@ -521,19 +521,55 @@ def test_dependency_compositions_are_bounded_and_rendered_structurally() -> None
         )
     }
     assert len(non_gnu_ambiguous_compositions) == 160
-    assert set(limited) == non_gnu_ambiguous_compositions
+    immovable_compositions = {
+        composition.name
+        for composition in DEPENDENCY_COMPOSITIONS
+        if not composition.copyable and not composition.movable
+    }
+    assert len(immovable_compositions) == 256
+    probeable_variants = {
+        composition.name
+        for composition in DEPENDENCY_COMPOSITIONS
+        if composition.operator is not None
+        and composition.operator.name == "variant"
+        and len(composition.operands) == 2
+        and any(
+            copy_only.operator is not None
+            and copy_only.copyable
+            and not copy_only.movable
+            and movable.movable
+            for copy_only, movable in (
+                (composition.operands[0], composition.operands[1]),
+                (composition.operands[1], composition.operands[0]),
+            )
+        )
+    }
+    assert len(probeable_variants) == 69
+    probeable_immovable_compositions = (
+        probeable_variants & immovable_compositions
+    )
+    assert len(probeable_immovable_compositions) == 24
+    assert set(limited) == non_gnu_ambiguous_compositions | (
+        immovable_compositions - probeable_immovable_compositions
+    )
     for name, limitations in limited.items():
         assert len(limitations) == 1
         limitation = limitations[0]
         assert limitation.mode == "shape"
+        assert limitation.backend is None
         if name in unconditional_shape_limitations:
-            assert limitation.backend is None
             assert limitation.guard is None
-        else:
-            assert limitation.backend is None
+            assert not limitation.expects_detection_mismatch
+        elif name in non_gnu_ambiguous_compositions:
             assert limitation.guard == (
                 "defined(__clang__) || defined(_MSC_VER)"
             )
+            assert not limitation.expects_detection_mismatch
+        else:
+            assert limitation.guard == (
+                "defined(_MSC_VER) && _MSC_VER >= 1952"
+            )
+            assert limitation.expects_detection_mismatch
     assert {
         name: rendered[name]
         for name in {
@@ -1162,7 +1198,7 @@ def test_matrix_report_includes_every_limitation_family(
     )
 
     assert "# Matrix Coverage" in report
-    assert "| Constructor detection | 1578 | 0 | 306 |" in report
+    assert "| Constructor detection | 1578 | 0 | 652 |" in report
     assert "| Constructor argument conversion | 0 | 0 | 2 |" in report
     assert "| Shared cyclical | 0 | 655 | 0 |" in report
     assert "| Omitted compiler cases | 0 | 0 | 2 |" in report
@@ -1840,6 +1876,27 @@ def test_constructor_detection_requires_a_nonempty_limitation_guard() -> None:
     )
     with pytest.raises(ValueError, match="empty guard"):
         generate_constructor_detection_rows(constructor_shapes=(shape,))
+
+
+def test_constructor_detection_rejects_unverifiable_limitation() -> None:
+    verified = ConstructorDetectionLimitation(
+        None,
+        "shape",
+        "not supported",
+        LimitationDisposition.COMPILER_LIMITATION,
+        guard="defined(TEST_COMPILER)",
+        expects_detection_mismatch=True,
+    )
+    for limitation in (
+        replace(verified, guard=None),
+        replace(verified, disposition=LimitationDisposition.KNOWN_GAP),
+    ):
+        shape = replace(
+            CONSTRUCTOR_SHAPES[0],
+            constructor_detection_limitations=(limitation,),
+        )
+        with pytest.raises(ValueError, match="verified limitation"):
+            generate_constructor_detection_rows(constructor_shapes=(shape,))
 
 
 def test_constructor_detection_rejects_overlapping_limitations() -> None:
@@ -2761,6 +2818,8 @@ def test_generation_removes_stale_outputs_and_preserves_unchanged_files(
             shape_source
         )
         assert "#if defined(__clang__) || defined(_MSC_VER)" in shape_runner
+        assert "#if !(defined(_MSC_VER) && _MSC_VER >= 1952)" in shape_source
+        assert "assert_constructor_detection_limitation<" in shape_source
     assert cmake_file.is_file()
     cmake_content = cmake_file.read_text(encoding="utf-8")
     isolated_source_count = 0

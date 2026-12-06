@@ -274,6 +274,19 @@ _OPTIONAL_POINTER_SHAPE_LIMITATION = (
     ),
 )
 
+_MSVC_IMMOVABLE_ELISION_SHAPE_LIMITATION = ConstructorDetectionLimitation(
+    backend=None,
+    mode="shape",
+    reason=(
+        "MSVC 14.52 fails to instantiate the constructor-shape probe of a "
+        "dependency composition that is neither copyable nor movable because "
+        "the probe's converted prvalue cannot be elided"
+    ),
+    disposition=LimitationDisposition.COMPILER_LIMITATION,
+    guard="defined(_MSC_VER) && _MSC_VER >= 1952",
+    expects_detection_mismatch=True,
+)
+
 _COMPOSITION_LIMITATIONS = {
     name: _OPTIONAL_COPY_ONLY_COMPOSITE_SHAPE_LIMITATION
     for name in (
@@ -281,6 +294,43 @@ _COMPOSITION_LIMITATIONS = {
         "optional_variant_regular_copy_only",
     )
 }
+
+
+# Compositions that are neither copyable nor movable cannot be materialized by
+# the probe conversions on MSVC 14.52, which no longer elides the conversion
+# result in that context.
+def _composition_immovable(
+    operator: DependencyCompositionOperator,
+    operands: tuple[DependencyComposition, ...],
+) -> bool:
+    return not _composition_property(
+        operator.movability,
+        tuple(operand.movable for operand in operands),
+    ) and not _composition_property(
+        operator.copyability,
+        tuple(operand.copyable for operand in operands),
+    )
+
+
+# MSVC 14.52 still resolves the converting constructor of an immovable variant
+# when its copy-only operand is itself a composition: the constructor selects
+# the movable operand instead. Those variants stay probeable.
+def _variant_resolves_movable_operand(
+    operator: DependencyCompositionOperator,
+    operands: tuple[DependencyComposition, ...],
+) -> bool:
+    if operator.name != "variant" or len(operands) != 2:
+        return False
+    return any(
+        copy_only.operator is not None
+        and copy_only.copyable
+        and not copy_only.movable
+        and movable.movable
+        for copy_only, movable in (
+            (operands[0], operands[1]),
+            (operands[1], operands[0]),
+        )
+    )
 
 
 def _composition_limitations(
@@ -311,6 +361,12 @@ def _composition_limitations(
     )
     if non_gnu_ambiguous_wrapper and not has_unconditional_shape_limitation:
         limitations += (NON_GNU_WRAPPER_SHAPE_LIMITATION,)
+    if (
+        not any(limitation.mode == "shape" for limitation in limitations)
+        and _composition_immovable(operator, operands)
+        and not _variant_resolves_movable_operand(operator, operands)
+    ):
+        limitations += (_MSVC_IMMOVABLE_ELISION_SHAPE_LIMITATION,)
     return limitations
 
 

@@ -13,11 +13,11 @@ namespace dingo::matrix {
 
 {% for row in detection_rows %}
 {% if row.supported or row.conditionally_supported %}
-{% if row.conditionally_supported %}
+{% if row.conditionally_supported and not row.verifies_limitation %}
 #if !({{ row.limitation.guard }})
 {% endif %}
 void run_constructor_detection_{{ row.name }}();
-{% if row.conditionally_supported %}
+{% if row.conditionally_supported and not row.verifies_limitation %}
 #endif
 {% endif %}
 {% endif %}
@@ -37,6 +37,9 @@ void run_constructor_argument_conversion_{{ row.name }}();
 {% for row in detection_rows %}
 TEST(constructor_detection, {{ row.name }}) {
 {% if row.supported %}
+  dingo::matrix::run_constructor_detection_{{ row.name }}();
+{% elif row.verifies_limitation %}
+  // The implementation asserts that the expected shape is still undetectable.
   dingo::matrix::run_constructor_detection_{{ row.name }}();
 {% elif row.conditionally_supported %}
 #if {{ row.limitation.guard }}

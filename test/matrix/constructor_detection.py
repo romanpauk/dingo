@@ -73,6 +73,15 @@ class ConstructorDetectionRow:
         return limitation is not None and limitation.guard is not None
 
     @property
+    def verifies_limitation(self) -> bool:
+        limitation = self.limitation
+        return (
+            limitation is not None
+            and limitation.guard is not None
+            and limitation.expects_detection_mismatch
+        )
+
+    @property
     def limitation(self) -> ConstructorDetectionLimitation | None:
         return next(
             (
@@ -178,6 +187,19 @@ def generate_constructor_detection_rows(
             raise ValueError(
                 f"constructor shape {constructor_shape.name} has a limitation "
                 "with an empty guard"
+            )
+        if any(
+            limitation.expects_detection_mismatch
+            and (
+                not limitation.guard
+                or limitation.disposition
+                is not LimitationDisposition.COMPILER_LIMITATION
+            )
+            for limitation in limitations
+        ):
+            raise ValueError(
+                f"constructor shape {constructor_shape.name} has a verified "
+                "limitation without a guard or compiler limitation disposition"
             )
         for backend in known_backends:
             for mode in known_modes:
