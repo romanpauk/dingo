@@ -384,7 +384,7 @@ def test_constructor_detection_limitations_are_explicit() -> None:
         if row.limitation is not None
     ) == {
         LimitationDisposition.KNOWN_GAP: 1578,
-        LimitationDisposition.COMPILER_LIMITATION: 306,
+        LimitationDisposition.COMPILER_LIMITATION: 680,
     }
     shape_limited_compositions = {
         composition.name
@@ -521,18 +521,27 @@ def test_dependency_compositions_are_bounded_and_rendered_structurally() -> None
         )
     }
     assert len(non_gnu_ambiguous_compositions) == 160
-    assert set(limited) == non_gnu_ambiguous_compositions
+    immovable_compositions = {
+        composition.name
+        for composition in DEPENDENCY_COMPOSITIONS
+        if not composition.copyable and not composition.movable
+    }
+    assert len(immovable_compositions) == 256
+    assert set(limited) == non_gnu_ambiguous_compositions | immovable_compositions
     for name, limitations in limited.items():
         assert len(limitations) == 1
         limitation = limitations[0]
         assert limitation.mode == "shape"
+        assert limitation.backend is None
         if name in unconditional_shape_limitations:
-            assert limitation.backend is None
             assert limitation.guard is None
-        else:
-            assert limitation.backend is None
+        elif name in non_gnu_ambiguous_compositions:
             assert limitation.guard == (
                 "defined(__clang__) || defined(_MSC_VER)"
+            )
+        else:
+            assert limitation.guard == (
+                "defined(_MSC_VER) && _MSC_VER >= 1952"
             )
     assert {
         name: rendered[name]
@@ -1162,7 +1171,7 @@ def test_matrix_report_includes_every_limitation_family(
     )
 
     assert "# Matrix Coverage" in report
-    assert "| Constructor detection | 1578 | 0 | 306 |" in report
+    assert "| Constructor detection | 1578 | 0 | 680 |" in report
     assert "| Constructor argument conversion | 0 | 0 | 2 |" in report
     assert "| Shared cyclical | 0 | 655 | 0 |" in report
     assert "| Omitted compiler cases | 0 | 0 | 2 |" in report
