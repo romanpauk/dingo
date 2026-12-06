@@ -215,4 +215,18 @@ void assert_constructor_detection() {
                                                             DetectionMode>();
 }
 
+// Compiler-limitation rows compile this instead of the positive assertion while
+// their guard holds. The limitation stays valid only while the probe disagrees
+// with the documented shape, so a fixed compiler fails this assertion and
+// points at the guard that can be removed.
+template <typename Backend, typename DetectionMode, typename T,
+          detail::constructor_kind ExpectedKind, std::size_t ExpectedArity>
+void assert_constructor_detection_limitation() {
+  using detection = typename Backend::template detection<T, DetectionMode>;
+  static_assert(detection::kind != ExpectedKind ||
+                    detection::arity != ExpectedArity,
+                "compiler limitation no longer reproduces; remove it from the "
+                "constructor detection matrix");
+}
+
 } // namespace dingo::matrix

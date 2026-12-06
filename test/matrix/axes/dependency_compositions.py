@@ -284,6 +284,7 @@ _MSVC_IMMOVABLE_ELISION_SHAPE_LIMITATION = ConstructorDetectionLimitation(
     ),
     disposition=LimitationDisposition.COMPILER_LIMITATION,
     guard="defined(_MSC_VER) && _MSC_VER >= 1952",
+    expects_detection_mismatch=True,
 )
 
 _COMPOSITION_LIMITATIONS = {
@@ -308,6 +309,27 @@ def _composition_immovable(
     ) and not _composition_property(
         operator.copyability,
         tuple(operand.copyable for operand in operands),
+    )
+
+
+# MSVC 14.52 still resolves the converting constructor of an immovable variant
+# when its copy-only operand is itself a composition: the constructor selects
+# the movable operand instead. Those variants stay probeable.
+def _variant_resolves_movable_operand(
+    operator: DependencyCompositionOperator,
+    operands: tuple[DependencyComposition, ...],
+) -> bool:
+    if operator.name != "variant" or len(operands) != 2:
+        return False
+    return any(
+        copy_only.operator is not None
+        and copy_only.copyable
+        and not copy_only.movable
+        and movable.movable
+        for copy_only, movable in (
+            (operands[0], operands[1]),
+            (operands[1], operands[0]),
+        )
     )
 
 
@@ -342,6 +364,7 @@ def _composition_limitations(
     if (
         not any(limitation.mode == "shape" for limitation in limitations)
         and _composition_immovable(operator, operands)
+        and not _variant_resolves_movable_operand(operator, operands)
     ):
         limitations += (_MSVC_IMMOVABLE_ELISION_SHAPE_LIMITATION,)
     return limitations
