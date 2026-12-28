@@ -323,7 +323,7 @@ jobs:
             ${{ env.SOURCE_DIR }}/uv.lock
 
       - name: CCache
-        uses: hendrikmuhs/ccache-action@v1.2.23
+        uses: hendrikmuhs/ccache-action@v1.2.28
         with:
           key: vs2026-arm64-${{ matrix.config.id }}-${{ matrix.std }}
           max-size: ${{ env.CCACHE_MAX_SIZE }}

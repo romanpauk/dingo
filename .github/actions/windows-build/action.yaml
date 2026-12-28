@@ -41,7 +41,7 @@ runs:
           ${{ inputs.source_dir }}/pyproject.toml
           ${{ inputs.source_dir }}/uv.lock
     - name: CCache
-      uses: hendrikmuhs/ccache-action@v1.2.23
+      uses: hendrikmuhs/ccache-action@v1.2.28
       with:
         key: ${{ inputs.ccache_key }}
         max-size: ${{ env.CCACHE_MAX_SIZE }}
