@@ -16,6 +16,8 @@ struct Next {
 
 struct Missing {};
 
+// HasMember<First> should select the void_t partial specialization here.
+// FTLC's alias parser selected the primary template, making Answer<int> false.
 template <class>
 using Answer = typename HasMember<First>::type;
 

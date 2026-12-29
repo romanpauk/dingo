@@ -22,6 +22,9 @@ struct Argument {
 };
 
 void accept(Value&) noexcept;
+// Overload resolution selects operator Value&(), so its noexcept is needed.
+// FTLC evaluated the unselected value conversion's noexcept too early and
+// recorded the wrong answer in selected(Tag{}).
 using AcceptResult = decltype(accept(Argument{}));
 static_assert(decltype(selected(Tag{}))::value,
               "only the selected lvalue conversion needs its exception specification");

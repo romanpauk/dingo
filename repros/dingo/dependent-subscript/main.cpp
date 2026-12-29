@@ -2,6 +2,8 @@ struct Table {
     static constexpr int values[] = {7, 11};
 };
 
+// Substituting Table should give a reference to an array of 11 ints. FTLC
+// tried to index a long placeholder before T was known.
 template <class T>
 auto select() -> int (&)[T::values[1]];
 

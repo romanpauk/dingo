@@ -15,5 +15,7 @@ Value* address(Value& value) {
 }
 
 int main() {
+    // The temporary Argument can convert to Value& and return selected.
+    // FTLC rejected the call before considering that conversion template.
     return address(Argument{}) != &selected;
 }

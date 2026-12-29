@@ -18,6 +18,9 @@ struct Aggregate {
 };
 
 int main() {
+    // The member's declared type is Value&, so T should be Value and the
+    // reference should bind to selected. FTLC used a const volatile reference
+    // as the conversion target, which made it bind to fallback.
     Aggregate result{Argument{}};
     return &result.member != &selected;
 }
