@@ -1,12 +1,2 @@
-#!/bin/sh
-set -eu
-
-compiler=${1:-${CXX:-g++}}
-source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-build_dir=${BUILD_DIR:-"$source_dir/build/scratch"}
-mkdir -p "$build_dir"
-build_dir=$(CDPATH= cd -- "$build_dir" && pwd)
-export TMPDIR="$build_dir" TMP="$build_dir" TEMP="$build_dir" FTLC_NOCACHE=1
-
-"$compiler" -std=c++23 -O3 "$source_dir/main.cpp" -o "$build_dir/repro"
-"$build_dir/repro"
+mkdir -p build/scratch && TMPDIR="$PWD/build/scratch" g++ -std=c++23 -O3 main.cpp -o build/scratch/gcc-repro && ./build/scratch/gcc-repro
+TMPDIR="$PWD/build/scratch" ftlc -std=c++23 -O3 main.cpp -o build/scratch/ftlc-repro && ./build/scratch/ftlc-repro

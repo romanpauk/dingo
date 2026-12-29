@@ -1,14 +1,12 @@
 # Dingo reproducers
 
-Each folder contains a standalone C++ program and a `run.sh` that compiles and runs it.
-No Dingo checkout or test framework is required. Pass a compiler name or path as the
-first argument. The default compiler is `g++`, or `CXX` when set. The scripts use
-`-std=c++23 -O3` and put outputs under the case's `build/scratch/`. Set `BUILD_DIR` to
-use another directory.
+Each standalone case has two commands in `run.sh`, one for `g++` and one for `ftlc`.
+Run them from the case folder with both compilers on `PATH`. They compile and run with
+`-std=c++23 -O3` and put outputs under `build/scratch/`.
 
 ```sh
-./alias-partial-specialization/run.sh g++
-./alias-partial-specialization/run.sh ftlc
+cd alias-partial-specialization
+sh run.sh
 ```
 
 The compiler cases pass with GCC 16.2.1 and patched FTLC `c571ca8`. Each case fails with
@@ -24,21 +22,13 @@ The aggregate-reference case builds on both failing FTLC versions and exits with
 | [aggregate-reference-initialization](aggregate-reference-initialization) | Aggregate initialization selects a conversion with the wrong reference qualifiers. | `25689b2` |
 | [conversion-to-lvalue-reference](conversion-to-lvalue-reference) | Overload resolution misses a conversion template that yields a non-const lvalue reference. | `eb3edda` |
 | [move-only-function-ref-qualifier](move-only-function-ref-qualifier) | An unrelated `&&` qualifier changes the signature of a `std::move_only_function` instantiated through an alias. | `1836c47` |
-| [tu-local-partial-specialization](tu-local-partial-specialization) | A partial specialization declared in one source file leaks into the next source file during link. The runner compiles the two files separately and links in both orders. | `c571ca8` |
+| [tu-local-partial-specialization](tu-local-partial-specialization) | A partial specialization declared in one source file leaks into the next source file during link. The commands put the file containing the specialization first. | `c571ca8` |
 
 ## Dingo completeness check
 
-[dingo-completeness-across-tus](dingo-completeness-across-tus) models both versions of
-the Dingo code. `original` gives one template specialization different meanings in two
-translation units, which violates the one-definition rule. GCC can accept the example
-when compiling the files separately. FTLC reports the completeness assertion during
-link. `corrected` checks completeness directly at registration and is the default. The
-runner links the resolver object first. Reversing the objects exposes a separate FTLC
-visibility issue. [C++ point-of-instantiation
-rule](https://eel.is/c++draft/temp.point#7)
-
-```sh
-./dingo-completeness-across-tus/run.sh ftlc original
-./dingo-completeness-across-tus/run.sh ftlc corrected
-./dingo-completeness-across-tus/run.sh g++ corrected
-```
+[dingo-completeness-across-tus](dingo-completeness-across-tus) runs the original case
+with `resolver.cpp` first. The same template specialization has different meanings in
+the two translation units, which violates the one-definition rule. GCC accepts the
+example, and FTLC reports the completeness assertion. Add `-DDIRECT_REGISTRATION_CHECK`
+to either compiler command to test the corrected registration check. [C++
+point-of-instantiation rule](https://eel.is/c++draft/temp.point#7)
