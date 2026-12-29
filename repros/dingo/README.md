@@ -11,15 +11,14 @@ use another directory.
 ./alias-partial-specialization/run.sh ftlc
 ```
 
-The compiler cases pass with GCC 16.2.1 and FTLC `c571ca8`. FTLC `7b405b3` reproduces
-the failure in each case. The move-only wrapper case needs a C++23 standard library with
-`std::move_only_function`. The aggregate-reference case builds on baseline FTLC and
-exits with status 1 when run.
+The compiler cases pass with GCC 16.2.1 and patched FTLC `c571ca8`. Each case fails with
+FTLC `7b405b3` and [upstream FTLC 0.5.3](https://github.com/rysana-os/ftlc/releases/tag/0.5.3).
+The move-only wrapper case needs a C++23 standard library with `std::move_only_function`.
+The aggregate-reference case builds on both failing FTLC versions and exits with status 1.
 
 | Folder | Failure | FTLC fix |
 | --- | --- | --- |
 | [member-template-scope](member-template-scope) | An unqualified name in a dependent non-type parameter is looked up outside the member template's class. | `5179c16` |
-| [dependent-subscript](dependent-subscript) | A dependent array subscript is checked against a placeholder before substitution. | `77b8144` |
 | [alias-partial-specialization](alias-partial-specialization) | Alias parsing causes deduction to miss a valid class partial specialization. | `d079047` |
 | [conversion-template-noexcept](conversion-template-noexcept) | The exception specification of an unselected conversion template is evaluated too early. | `fa85f42` |
 | [aggregate-reference-initialization](aggregate-reference-initialization) | Aggregate initialization selects a conversion with the wrong reference qualifiers. | `25689b2` |
