@@ -8,5 +8,5 @@ mkdir -p "$build_dir"
 build_dir=$(CDPATH= cd -- "$build_dir" && pwd)
 export TMPDIR="$build_dir" TMP="$build_dir" TEMP="$build_dir" FTLC_NOCACHE=1
 
-"$compiler" -std=c++17 -O3 "$source_dir/main.cpp" -o "$build_dir/repro"
+"$compiler" -std=c++23 -O3 "$source_dir/main.cpp" -o "$build_dir/repro"
 "$build_dir/repro"

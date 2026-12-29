@@ -2,9 +2,9 @@
 
 Each folder contains a standalone C++ program and a `run.sh` that compiles and runs it.
 No Dingo checkout or test framework is required. Pass a compiler name or path as the
-first argument. The default compiler is `g++`, or `CXX` when set. The scripts use `-O3`
-and put outputs under the case's `build/scratch/`. Set `BUILD_DIR` to use another
-directory.
+first argument. The default compiler is `g++`, or `CXX` when set. The scripts use
+`-std=c++23 -O3` and put outputs under the case's `build/scratch/`. Set `BUILD_DIR` to
+use another directory.
 
 ```sh
 ./alias-partial-specialization/run.sh g++
@@ -13,8 +13,8 @@ directory.
 
 The compiler cases pass with GCC 16.2.1 and FTLC `c571ca8`. FTLC `7b405b3` reproduces
 the failure in each case. The move-only wrapper case needs a C++23 standard library with
-`std::move_only_function`. The other cases use C++17. The aggregate-reference case
-builds on baseline FTLC and exits with status 1 when run.
+`std::move_only_function`. The aggregate-reference case builds on baseline FTLC and
+exits with status 1 when run.
 
 | Folder | Failure | FTLC fix |
 | --- | --- | --- |

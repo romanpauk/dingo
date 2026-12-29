@@ -17,8 +17,8 @@ case ${2:-corrected} in
         ;;
 esac
 
-"$compiler" -std=c++17 -O3 "$@" -c "$source_dir/resolver.cpp" -o "$build_dir/resolver.o"
-"$compiler" -std=c++17 -O3 "$@" -c "$source_dir/main.cpp" -o "$build_dir/main.o"
+"$compiler" -std=c++23 -O3 "$@" -c "$source_dir/resolver.cpp" -o "$build_dir/resolver.o"
+"$compiler" -std=c++23 -O3 "$@" -c "$source_dir/main.cpp" -o "$build_dir/main.o"
 
-"$compiler" -std=c++17 -O3 "$build_dir/resolver.o" "$build_dir/main.o" -o "$build_dir/repro"
+"$compiler" -std=c++23 -O3 "$build_dir/resolver.o" "$build_dir/main.o" -o "$build_dir/repro"
 "$build_dir/repro"
